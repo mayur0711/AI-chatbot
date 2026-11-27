@@ -28,24 +28,24 @@
         </div>
     </div>
 
-    {{-- Empty-state operational summary (no fabricated metrics) --}}
+    {{-- Real operational summary (zero fabricated metrics) --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <a href="{{ route('admin.conversations') }}" class="group bg-white rounded-xl border border-wild-border p-5 hover:border-blaze transition-colors focus:outline-none focus:ring-2 focus:ring-blaze">
             <p class="text-xs font-semibold uppercase tracking-wider text-mirage/60">Conversations</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">0</p>
-            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">No conversations recorded yet</p>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">{{ $stats['conversations'] ?? 0 }}</p>
+            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">{{ ($stats['conversations'] ?? 0) > 0 ? 'View transcripts' : 'No conversations recorded yet' }}</p>
         </a>
 
         <a href="{{ route('admin.leads') }}" class="group bg-white rounded-xl border border-wild-border p-5 hover:border-blaze transition-colors focus:outline-none focus:ring-2 focus:ring-blaze">
             <p class="text-xs font-semibold uppercase tracking-wider text-mirage/60">Project Leads</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">0</p>
-            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">No enquiries submitted yet</p>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">{{ $stats['leads'] ?? 0 }}</p>
+            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">{{ ($stats['leads'] ?? 0) > 0 ? 'Review enquiries' : 'No enquiries submitted yet' }}</p>
         </a>
 
         <a href="{{ route('admin.knowledge') }}" class="group bg-white rounded-xl border border-wild-border p-5 hover:border-blaze transition-colors focus:outline-none focus:ring-2 focus:ring-blaze">
             <p class="text-xs font-semibold uppercase tracking-wider text-mirage/60">Approved Knowledge</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">0</p>
-            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">No indexed sources yet</p>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-mirage">{{ $stats['approved_knowledge'] ?? 0 }}</p>
+            <p class="mt-1 text-xs text-mirage/65 group-hover:text-mirage">{{ ($stats['approved_knowledge'] ?? 0) > 0 ? 'Manage approved sources' : 'No indexed sources yet' }}</p>
         </a>
 
         <div class="bg-white rounded-xl border border-wild-border p-5">

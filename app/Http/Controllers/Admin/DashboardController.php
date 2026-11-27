@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Conversation;
+use App\Models\KnowledgeSource;
+use App\Models\Lead;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -10,7 +13,13 @@ class DashboardController extends Controller
 {
     public function overview(): View
     {
-        return view('admin.overview');
+        return view('admin.overview', [
+            'stats' => [
+                'conversations' => Conversation::count(),
+                'leads' => Lead::count(),
+                'approved_knowledge' => KnowledgeSource::whereIn('status', ['approved', 'active'])->count(),
+            ],
+        ]);
     }
 
     public function conversations(): View

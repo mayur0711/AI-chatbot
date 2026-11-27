@@ -160,11 +160,15 @@ export class VisionTechWidget {
         // "Discuss a project" trigger bar
         this.leadBarEl = document.createElement('div');
         this.leadBarEl.className = 'vt-lead-bar';
+        const leadHint = document.createElement('span');
+        leadHint.className = 'vt-lead-hint';
+        leadHint.textContent = 'Have a project in mind?';
         const leadTrigger = document.createElement('button');
         leadTrigger.type = 'button';
         leadTrigger.className = 'vt-lead-trigger';
-        leadTrigger.textContent = 'Discuss a project';
+        leadTrigger.textContent = 'Discuss a project →';
         leadTrigger.addEventListener('click', () => this.openLeadForm());
+        this.leadBarEl.appendChild(leadHint);
         this.leadBarEl.appendChild(leadTrigger);
 
         // Composer

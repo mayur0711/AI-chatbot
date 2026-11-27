@@ -18,6 +18,9 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
 *, *::before, *::after {
     box-sizing: border-box;
 }
+[hidden] {
+    display: none !important;
+}
 .vt-root {
     position: fixed;
     bottom: 20px;
@@ -160,6 +163,8 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
     flex-direction: column;
     gap: 14px;
     background: var(--vt-canvas);
+    scrollbar-width: thin;
+    scrollbar-color: #B8C9CE transparent;
 }
 .vt-msg-row {
     display: flex;
@@ -360,8 +365,7 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
     flex-shrink: 0;
 }
 .vt-composer-wrap {
-    padding: 10px 12px 6px;
-    border-top: 1px solid var(--vt-border);
+    padding: 8px 12px 6px;
     background: var(--vt-white);
 }
 .vt-composer {
@@ -425,25 +429,35 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
     text-align: center;
 }
 .vt-lead-bar {
-    padding: 6px 12px 0;
-    background: var(--vt-white);
+    padding: 8px 14px;
+    background: var(--vt-surface);
+    border-top: 1px solid var(--vt-border);
+    border-bottom: 1px solid var(--vt-border);
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.vt-lead-hint {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--vt-muted);
 }
 .vt-lead-trigger {
-    background: var(--vt-surface);
-    border: 1px solid var(--vt-border);
-    color: var(--vt-primary);
+    background: var(--vt-primary);
+    border: 1px solid var(--vt-primary);
+    color: var(--vt-white);
     border-radius: 9999px;
-    padding: 4px 11px;
+    padding: 5px 12px;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .vt-lead-trigger:hover {
+    background: var(--vt-secondary);
     border-color: var(--vt-secondary);
-    background: var(--vt-white);
+    color: var(--vt-primary);
 }
 .vt-lead-form {
     flex: 1;
@@ -453,6 +467,8 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
     display: flex;
     flex-direction: column;
     gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #B8C9CE transparent;
 }
 .vt-lead-form[hidden] {
     display: none;

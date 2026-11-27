@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Http\Controllers\Admin\ConversationsController;
@@ -67,7 +68,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::patch('/crawler/{website}/patterns', [CrawlerController::class, 'updatePatterns'])->name('crawler.patterns');
         Route::get('/settings', [ChatbotSettingsController::class, 'edit'])->name('settings');
         Route::patch('/settings', [ChatbotSettingsController::class, 'update'])->name('settings.update');
-        Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
+        Route::get('/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('analytics.export');
 
         Route::get('/integrations', [IntegrationsController::class, 'index'])->name('integrations');
         Route::get('/security', [DashboardController::class, 'security'])->name('security');
