@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\DashboardController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('admin.overview');
 });
 
 Route::get('/health', function (): JsonResponse {
@@ -13,3 +17,31 @@ Route::get('/health', function (): JsonResponse {
         'timestamp' => now('UTC')->toIso8601String(),
     ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 })->name('health');
+
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware('guest:admin')->group(function (): void {
+        Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    });
+
+    Route::middleware(['auth:admin', 'admin.active'])->group(function (): void {
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+        Route::get('/', [DashboardController::class, 'overview'])->name('overview');
+        Route::get('/conversations', [DashboardController::class, 'conversations'])->name('conversations');
+        Route::get('/leads', [DashboardController::class, 'leads'])->name('leads');
+        Route::get('/knowledge', [DashboardController::class, 'knowledge'])->name('knowledge');
+        Route::get('/crawler', [DashboardController::class, 'crawler'])->name('crawler');
+        Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
+        Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
+
+        Route::get('/integrations', [DashboardController::class, 'integrations'])->name('integrations');
+        Route::get('/security', [DashboardController::class, 'security'])->name('security');
+
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('/users/{adminUser}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    });
+});

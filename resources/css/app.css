@@ -7,3 +7,20 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@layer base {
+    html {
+        color: #0f172a;
+        background-color: #f8fafc;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+        background-color: #dbeafe;
+        color: #0f172a;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
