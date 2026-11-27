@@ -13,6 +13,7 @@ use App\Policies\ChatbotPolicy;
 use App\Policies\ConversationPolicy;
 use App\Policies\KnowledgeSourcePolicy;
 use App\Policies\LeadPolicy;
+use App\Services\Ai\LocalApprovedKnowledgeProvider;
 use App\Services\Ai\OpenAiResponsesProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -24,7 +25,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(AiProviderInterface::class, OpenAiResponsesProvider::class);
+        $this->app->bind(AiProviderInterface::class, function () {
+            return config('services.openai.driver') === 'local_approved'
+                ? new LocalApprovedKnowledgeProvider
+                : new OpenAiResponsesProvider;
+        });
     }
 
     public function boot(): void

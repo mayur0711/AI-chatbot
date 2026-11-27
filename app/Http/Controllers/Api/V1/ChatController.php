@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLeadRequest;
+use App\Jobs\SendLeadNotificationJob;
 use App\Models\Chatbot;
 use App\Models\ChatFeedback;
 use App\Models\Conversation;
@@ -209,7 +210,7 @@ class ChatController extends Controller
             return ApiResponse::error('conversation_not_found', 'Conversation not found for this session.', 404);
         }
 
-        $chatbot = Chatbot::findOrFail($visitor->chatbot_id);
+        $chatbot = Chatbot::with('setting')->findOrFail($visitor->chatbot_id);
 
         $lead = $leads->createLead($chatbot, [
             ...$validated,
@@ -221,9 +222,14 @@ class ChatController extends Controller
             'source' => 'widget',
         ], $conversation);
 
+        if (config('mail.default') !== 'log' && filled($chatbot->setting?->official_contact_email)) {
+            SendLeadNotificationJob::dispatch($lead->id, (string) $chatbot->setting->official_contact_email);
+        }
+
         return ApiResponse::success([
             'lead_id' => $lead->id,
             'status' => $lead->status,
+            'contact_url' => $chatbot->setting?->official_contact_url,
             'message' => 'Thank you. Your project enquiry has been submitted.',
         ], 201);
     }
