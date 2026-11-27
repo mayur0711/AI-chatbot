@@ -50,4 +50,9 @@ class Website extends Model
     {
         return $this->hasMany(KnowledgeSource::class);
     }
+
+    public function crawlRuns(): HasMany
+    {
+        return $this->hasMany(CrawlRun::class);
+    }
 }

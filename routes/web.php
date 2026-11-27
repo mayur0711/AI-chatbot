@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CrawlerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KnowledgeBaseController;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +39,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/knowledge/{knowledgeSource}/reject', [KnowledgeBaseController::class, 'reject'])->name('knowledge.reject');
         Route::post('/knowledge/{knowledgeSource}/deactivate', [KnowledgeBaseController::class, 'deactivate'])->name('knowledge.deactivate');
         Route::delete('/knowledge/{knowledgeSource}', [KnowledgeBaseController::class, 'destroy'])->name('knowledge.destroy');
-        Route::get('/crawler', [DashboardController::class, 'crawler'])->name('crawler');
+        Route::get('/crawler', [CrawlerController::class, 'index'])->name('crawler');
+        Route::post('/crawler/crawl', [CrawlerController::class, 'crawl'])->name('crawler.crawl');
+        Route::patch('/crawler/{website}/patterns', [CrawlerController::class, 'updatePatterns'])->name('crawler.patterns');
         Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
         Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
 
