@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreKnowledgeDocumentRequest;
+use App\Jobs\IndexKnowledgeSourceJob;
 use App\Models\Admin;
 use App\Models\Chatbot;
 use App\Models\KnowledgeSource;
@@ -112,6 +113,10 @@ class KnowledgeBaseController extends Controller
         } catch (RuntimeException $e) {
             return redirect()->route('admin.knowledge.show', $knowledgeSource)
                 ->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        if (filled(config('services.openai.api_key'))) {
+            IndexKnowledgeSourceJob::dispatch($knowledgeSource->id);
         }
 
         return redirect()->route('admin.knowledge.show', $knowledgeSource)

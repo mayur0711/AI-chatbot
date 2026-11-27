@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CrawlerController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\KnowledgeBaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
@@ -45,7 +46,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
         Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
 
-        Route::get('/integrations', [DashboardController::class, 'integrations'])->name('integrations');
+        Route::get('/integrations', [IntegrationsController::class, 'index'])->name('integrations');
         Route::get('/security', [DashboardController::class, 'security'])->name('security');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');

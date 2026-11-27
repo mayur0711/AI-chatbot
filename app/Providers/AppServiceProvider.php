@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\Ai\AiProviderInterface;
 use App\Models\Admin;
 use App\Models\Chatbot;
 use App\Models\Conversation;
@@ -12,6 +13,7 @@ use App\Policies\ChatbotPolicy;
 use App\Policies\ConversationPolicy;
 use App\Policies\KnowledgeSourcePolicy;
 use App\Policies\LeadPolicy;
+use App\Services\Ai\OpenAiResponsesProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(AiProviderInterface::class, OpenAiResponsesProvider::class);
     }
 
     public function boot(): void
