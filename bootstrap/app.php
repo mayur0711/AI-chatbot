@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateVisitorSession;
 use App\Http\Middleware\EnsureAdminIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin.active' => EnsureAdminIsActive::class,
+            'visitor.auth' => AuthenticateVisitorSession::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request): string {

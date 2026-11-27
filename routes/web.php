@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\ConversationsController;
 use App\Http\Controllers\Admin\CrawlerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\IntegrationsController;
@@ -31,7 +32,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
         Route::get('/', [DashboardController::class, 'overview'])->name('overview');
-        Route::get('/conversations', [DashboardController::class, 'conversations'])->name('conversations');
+        Route::get('/conversations', [ConversationsController::class, 'index'])->name('conversations');
+        Route::get('/conversations/{conversation}', [ConversationsController::class, 'show'])->name('conversations.show');
+        Route::post('/conversations/{conversation}/notes', [ConversationsController::class, 'addNote'])->name('conversations.notes');
         Route::get('/leads', [DashboardController::class, 'leads'])->name('leads');
         Route::get('/knowledge', [KnowledgeBaseController::class, 'index'])->name('knowledge');
         Route::post('/knowledge', [KnowledgeBaseController::class, 'store'])->name('knowledge.store');
