@@ -15,8 +15,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin(): View|RedirectResponse
+    public function showLogin(Request $request): View|RedirectResponse
     {
+        $this->enforceOptionalAccessKey($request);
+
         if (Auth::guard('admin')->check()) {
             return redirect()->route('admin.overview');
         }
@@ -28,10 +30,33 @@ class AuthController extends Controller
 
     public function login(Request $request, AdminActivityLogger $logger): RedirectResponse
     {
+        $this->enforceOptionalAccessKey($request);
+
+        // Honeypot field: real users never see or fill this hidden field
+        if (filled($request->input('company_website'))) {
+            $logger->log(null, 'admin.login_honeypot_triggered', Admin::class, null, [], $request);
+
+            throw ValidationException::withMessages([
+                'email' => 'Unable to process sign-in request.',
+            ]);
+        }
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ]);
+
+        $ipKey = 'admin_login_ip:'.(string) $request->ip();
+        if (RateLimiter::tooManyAttempts($ipKey, 15)) {
+            $seconds = RateLimiter::availableIn($ipKey);
+            $logger->log(null, 'admin.login_ip_throttled', Admin::class, null, [
+                'retry_after' => $seconds,
+            ], $request);
+
+            throw ValidationException::withMessages([
+                'email' => "Too many sign-in attempts from this network. Try again in {$seconds} seconds.",
+            ]);
+        }
 
         $throttleKey = $this->throttleKey($credentials['email'], (string) $request->ip());
 
@@ -55,6 +80,7 @@ class AuthController extends Controller
             'is_active' => true,
         ], $remember)) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($ipKey, 600);
 
             $logger->log(null, 'admin.login_failed', Admin::class, null, [
                 'email' => Str::lower($credentials['email']),
@@ -66,6 +92,7 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($ipKey);
         $request->session()->regenerate();
 
         /** @var Admin $admin */
@@ -94,6 +121,27 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');
+    }
+
+    private function enforceOptionalAccessKey(Request $request): void
+    {
+        $expectedKey = (string) config('security.admin_login_access_key', '');
+        if ($expectedKey === '') {
+            return;
+        }
+
+        $provided = (string) $request->query('access', '');
+        if ($provided !== '' && hash_equals($expectedKey, $provided)) {
+            $request->session()->put('admin_access_verified', true);
+
+            return;
+        }
+
+        if ($request->session()->get('admin_access_verified') === true) {
+            return;
+        }
+
+        abort(404);
     }
 
     private function throttleKey(string $email, string $ip): string

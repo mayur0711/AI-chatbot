@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\V1\WidgetConfigController;
 use App\Support\ApiResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->name('api.v1.')->group(function (): void {
+Route::prefix('v1')->middleware('api.guard')->name('api.v1.')->group(function (): void {
     Route::get('/health', function () {
         return ApiResponse::success([
             'status' => 'ok',
@@ -15,7 +15,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::middleware('throttle:chat-public')->group(function (): void {
         Route::get('/widget/config', [WidgetConfigController::class, 'show'])->name('widget.config');
-        Route::post('/chat/start', [ChatController::class, 'start'])->name('chat.start');
+        Route::post('/chat/start', [ChatController::class, 'start'])->middleware('throttle:chat-start')->name('chat.start');
 
         Route::middleware('visitor.auth')->prefix('chat')->name('chat.')->group(function (): void {
             Route::post('/message', [ChatController::class, 'message'])->name('message');

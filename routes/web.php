@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\KnowledgeBaseController;
 use App\Http\Controllers\Admin\LeadsController;
+use App\Http\Controllers\Admin\SecurityController;
 use App\Models\Chatbot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +39,7 @@ Route::get('/widget-demo', function () {
     return view('widget-demo', ['chatbotId' => $chatbotId]);
 })->name('widget.demo');
 
-Route::prefix('admin')->name('admin.')->group(function (): void {
+Route::prefix('admin')->middleware('admin.guard')->name('admin.')->group(function (): void {
     Route::middleware('guest:admin')->group(function (): void {
         Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
         Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
@@ -72,7 +73,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('analytics.export');
 
         Route::get('/integrations', [IntegrationsController::class, 'index'])->name('integrations');
-        Route::get('/security', [DashboardController::class, 'security'])->name('security');
+        Route::get('/security', [SecurityController::class, 'index'])->name('security');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');

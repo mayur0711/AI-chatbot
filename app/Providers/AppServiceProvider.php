@@ -51,5 +51,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute((int) env('CHAT_RATE_LIMIT_PER_MINUTE', 30))
                 ->by(sha1($token.'|'.$request->ip()));
         });
+
+        RateLimiter::for('chat-start', function (Request $request): Limit {
+            return Limit::perMinute((int) config('security.chat_start_rate_limit_per_minute', 10))
+                ->by((string) $request->ip());
+        });
     }
 }

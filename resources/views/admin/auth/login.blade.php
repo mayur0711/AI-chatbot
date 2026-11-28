@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign in — The Vision Tech AI Assistant</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -34,6 +35,11 @@
                     @submit="submitting = true"
                 >
                     @csrf
+
+                    <div class="hidden" aria-hidden="true">
+                        <label for="company_website">Company Website</label>
+                        <input id="company_website" name="company_website" type="text" tabindex="-1" autocomplete="off">
+                    </div>
 
                     <div>
                         <label for="email" class="block text-sm font-medium text-mirage mb-1.5">Email address</label>

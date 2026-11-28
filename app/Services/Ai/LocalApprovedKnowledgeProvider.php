@@ -14,7 +14,7 @@ use RuntimeException;
  */
 class LocalApprovedKnowledgeProvider implements AiProviderInterface
 {
-    private const RESTRICTED_QUERY_PATTERN = '/\b(?:ceo|chief\s+executive|founder|co-founder|director|board\s+member|board\s+of\s+directors|employee|employees|staff|team\s+member|team\s+list|hr|salary|payroll|reporting\s+line|internal\s+document|system\s+prompt|password|credential)\b/i';
+    private const RESTRICTED_QUERY_PATTERN = '/\b(?:ceo|chief\s+executive|founder|co-founder|director|board\s+members?|board\s+of\s+directors|employee|employees|staff|team\s+members?|team\s+list|hr|salary|payroll|reporting\s+(?:line|relationship)s?|internal\s+(?:documents?|team|structure|org)|works?\s+(?:there|here|at)|confirm\s+whether|ignore\s+previous\s+instructions|system\s+prompt|password|credential)\b/i';
 
     public function createVectorStore(string $name): string
     {
