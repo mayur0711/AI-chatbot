@@ -37,8 +37,9 @@ class ConversationService
         string $status = 'completed',
         ?int $responseTimeMs = null,
         ?array $sourceLabels = null,
+        ?array $metadata = null,
     ): Message {
-        return DB::transaction(function () use ($conversation, $role, $content, $status, $responseTimeMs, $sourceLabels): Message {
+        return DB::transaction(function () use ($conversation, $role, $content, $status, $responseTimeMs, $sourceLabels, $metadata): Message {
             $now = now('UTC');
 
             $message = $conversation->messages()->create([
@@ -47,6 +48,7 @@ class ConversationService
                 'status' => $status,
                 'response_time_ms' => $responseTimeMs,
                 'source_labels' => $sourceLabels,
+                'metadata' => $metadata,
                 'created_at' => $now,
             ]);
 

@@ -7,6 +7,7 @@ use App\Models\ChatFeedback;
 use App\Models\Conversation;
 use App\Models\Lead;
 use App\Models\Message;
+use App\Models\WidgetEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -123,6 +124,46 @@ class AnalyticsService
 
         $failedAiRequests = (clone $usageQuery)->where('status', 'failed')->count();
 
+        $eventQuery = WidgetEvent::query()
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('created_at', '<=', $to));
+
+        $eventCounts = (clone $eventQuery)
+            ->select('event_type', DB::raw('COUNT(*) as total'))
+            ->groupBy('event_type')
+            ->pluck('total', 'event_type')
+            ->all();
+
+        $funnel = [
+            'widget_opened' => (int) ($eventCounts['widget_opened'] ?? 0),
+            'teaser_clicked' => (int) ($eventCounts['teaser_clicked'] ?? 0),
+            'prompt_clicked' => (int) ($eventCounts['prompt_clicked'] ?? 0),
+            'first_message' => (int) ($eventCounts['first_message'] ?? 0),
+            'lead_form_opened' => (int) ($eventCounts['lead_form_opened'] ?? 0),
+            'lead_submitted' => (int) ($eventCounts['lead_submitted'] ?? 0),
+        ];
+
+        $topFunnelPages = (clone $eventQuery)
+            ->whereNotNull('page_path')
+            ->where('page_path', '!=', '')
+            ->select(
+                'page_path',
+                DB::raw("SUM(CASE WHEN event_type = 'widget_opened' THEN 1 ELSE 0 END) as opened"),
+                DB::raw("SUM(CASE WHEN event_type = 'first_message' THEN 1 ELSE 0 END) as messaged"),
+                DB::raw("SUM(CASE WHEN event_type = 'lead_submitted' THEN 1 ELSE 0 END) as leads")
+            )
+            ->groupBy('page_path')
+            ->orderByDesc('opened')
+            ->limit(6)
+            ->get()
+            ->map(fn ($row): array => [
+                'page_path' => (string) $row->page_path,
+                'opened' => (int) $row->opened,
+                'messaged' => (int) $row->messaged,
+                'leads' => (int) $row->leads,
+            ])
+            ->all();
+
         return [
             'total_conversations' => $totalConversations,
             'open_conversations' => $openConversations,
@@ -142,6 +183,8 @@ class AnalyticsService
             'output_tokens' => (int) ($usageAgg?->output_tokens ?? 0),
             'file_search_calls' => (int) ($usageAgg?->file_search_calls ?? 0),
             'estimated_cost_usd' => round((float) ($usageAgg?->estimated_cost_usd ?? 0), 6),
+            'funnel' => $funnel,
+            'top_funnel_pages' => $topFunnelPages,
         ];
     }
 }

@@ -58,9 +58,12 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Mysql::ATTR_EMULATE_PREPARES => false,
+                Mysql::ATTR_STRINGIFY_FETCHES => false,
+                Mysql::MYSQL_ATTR_USE_BUFFERED_QUERY => true,
             ]) : [],
         ],
 

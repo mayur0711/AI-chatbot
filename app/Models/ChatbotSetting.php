@@ -14,7 +14,12 @@ class ChatbotSetting extends Model
         'primary_color',
         'secondary_color',
         'position',
+        'proactive_enabled',
+        'proactive_message',
+        'proactive_delay_seconds',
+        'proactive_scroll_percent',
         'suggested_prompts',
+        'page_rules',
         'allowed_domains',
         'official_contact_url',
         'official_contact_email',
@@ -26,7 +31,11 @@ class ChatbotSetting extends Model
     protected function casts(): array
     {
         return [
+            'proactive_enabled' => 'boolean',
+            'proactive_delay_seconds' => 'integer',
+            'proactive_scroll_percent' => 'integer',
             'suggested_prompts' => 'array',
+            'page_rules' => 'array',
             'allowed_domains' => 'array',
             'max_context_messages' => 'integer',
             'max_output_tokens' => 'integer',

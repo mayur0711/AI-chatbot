@@ -49,10 +49,111 @@ export function buildStyles(primary: string, secondary: string, position: 'botto
     transform: translateY(-2px);
     box-shadow: 0 16px 32px rgba(22, 35, 42, 0.34);
 }
+.vt-teaser {
+    max-width: 270px;
+    background: var(--vt-white);
+    color: var(--vt-primary);
+    border: 1px solid var(--vt-border);
+    border-radius: 14px;
+    box-shadow: 0 14px 32px rgba(22, 35, 42, 0.18);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    animation: vt-teaser-in 0.22s ease-out;
+}
+@keyframes vt-teaser-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.vt-teaser-btn {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 500;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+}
+.vt-teaser-close {
+    border: 0;
+    background: transparent;
+    color: var(--vt-muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.vt-teaser-close:hover {
+    color: var(--vt-primary);
+}
+.vt-msg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    padding-left: 34px;
+}
+.vt-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 8px;
+    border: 1px solid var(--vt-secondary);
+    background: var(--vt-secondary);
+    color: var(--vt-white);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+.vt-action-btn:hover {
+    opacity: 0.9;
+}
+.vt-action-btn--secondary {
+    background: var(--vt-white);
+    color: var(--vt-primary);
+    border-color: var(--vt-border);
+}
+.vt-action-btn--secondary:hover {
+    background: var(--vt-surface);
+}
+.vt-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding-left: 34px;
+}
+.vt-quick-chip {
+    border: 1px solid var(--vt-border);
+    background: var(--vt-white);
+    color: var(--vt-primary);
+    border-radius: 9999px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.vt-quick-chip:hover {
+    border-color: var(--vt-secondary);
+    background: var(--vt-surface);
+}
 .vt-launcher:focus-visible,
 .vt-icon-btn:focus-visible,
 .vt-send-btn:focus-visible,
 .vt-prompt-btn:focus-visible,
+.vt-action-btn:focus-visible,
+.vt-quick-chip:focus-visible,
 .vt-fb-btn:focus-visible,
 .vt-retry-btn:focus-visible {
     outline: 2px solid var(--vt-secondary);

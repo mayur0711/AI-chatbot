@@ -11,10 +11,16 @@ export class VisionTechWidget {
     private isOpen = false;
     private isLoading = false;
     private lastFailedText: string | null = null;
+    private readonly analyticsKey: string;
+    private trackedOpen = false;
+    private trackedFirstMessage = false;
 
     private shadow!: ShadowRoot;
     private panelEl!: HTMLElement;
     private launcherEl!: HTMLButtonElement;
+    private teaserEl: HTMLElement | null = null;
+    private proactiveTimer: number | null = null;
+    private scrollListener: (() => void) | null = null;
     private messagesEl!: HTMLElement;
     private leadFormEl!: HTMLFormElement;
     private leadBarEl!: HTMLElement;
@@ -29,11 +35,12 @@ export class VisionTechWidget {
     ) {
         this.api = new WidgetApiClient(apiBase);
         this.storageKey = `vt_chat_session_${chatbotId || 'default'}`;
+        this.analyticsKey = `vt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     }
 
     async mount(): Promise<void> {
         try {
-            this.config = await this.api.fetchConfig(this.chatbotId);
+            this.config = await this.api.fetchConfig(this.chatbotId, window.location.pathname);
         } catch {
             return;
         }
@@ -56,12 +63,128 @@ export class VisionTechWidget {
         this.panelEl = this.createPanel();
         this.launcherEl = this.createLauncher();
         root.appendChild(this.panelEl);
+        this.teaserEl = this.createTeaser();
+        if (this.teaserEl) {
+            root.appendChild(this.teaserEl);
+        }
         root.appendChild(this.launcherEl);
         this.shadow.appendChild(root);
 
         document.body.appendChild(host);
         this.loadStoredSession();
         this.renderMessages();
+        this.setupProactiveTrigger();
+    }
+
+    private createTeaser(): HTMLElement | null {
+        const pg = this.config?.proactive_greeting;
+        if (!pg?.enabled || !pg.message) {
+            return null;
+        }
+
+        const teaser = document.createElement('div');
+        teaser.className = 'vt-teaser';
+        teaser.hidden = true;
+        teaser.setAttribute('role', 'status');
+
+        const msgBtn = document.createElement('button');
+        msgBtn.type = 'button';
+        msgBtn.className = 'vt-teaser-btn';
+        msgBtn.textContent = pg.message;
+        msgBtn.addEventListener('click', () => {
+            this.track('teaser_clicked');
+            this.dismissTeaser(true);
+            void this.open();
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'vt-teaser-close';
+        closeBtn.setAttribute('aria-label', 'Dismiss greeting');
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', (e: Event) => {
+            e.stopPropagation();
+            this.dismissTeaser(true);
+        });
+
+        teaser.appendChild(msgBtn);
+        teaser.appendChild(closeBtn);
+        return teaser;
+    }
+
+    private setupProactiveTrigger(): void {
+        const pg = this.config?.proactive_greeting;
+        if (!pg?.enabled || !this.teaserEl) {
+            return;
+        }
+        try {
+            if (sessionStorage.getItem(`vt_teaser_dismissed_${this.chatbotId}`) === '1') {
+                return;
+            }
+        } catch {
+            // ignore storage errors
+        }
+
+        const delayMs = Math.max(0, pg.delay_seconds ?? 8) * 1000;
+        this.proactiveTimer = window.setTimeout(() => this.showTeaser(), delayMs);
+
+        if ((pg.scroll_percent ?? 0) > 0) {
+            this.scrollListener = () => {
+                const doc = document.documentElement;
+                const scrollable = doc.scrollHeight - window.innerHeight;
+                if (scrollable <= 0) {
+                    return;
+                }
+                const pct = (window.scrollY / scrollable) * 100;
+                if (pct >= pg.scroll_percent) {
+                    this.showTeaser();
+                }
+            };
+            window.addEventListener('scroll', this.scrollListener, { passive: true });
+        }
+    }
+
+    private showTeaser(): void {
+        if (!this.teaserEl || this.isOpen) {
+            return;
+        }
+        this.teaserEl.hidden = false;
+        this.clearProactiveTriggers();
+    }
+
+    private dismissTeaser(persist: boolean): void {
+        if (this.teaserEl) {
+            this.teaserEl.hidden = true;
+        }
+        this.clearProactiveTriggers();
+        if (persist) {
+            try {
+                sessionStorage.setItem(`vt_teaser_dismissed_${this.chatbotId}`, '1');
+            } catch {
+                // ignore storage errors
+            }
+        }
+    }
+
+    private track(
+        eventType: 'widget_opened' | 'teaser_clicked' | 'prompt_clicked' | 'first_message' | 'lead_form_opened' | 'lead_submitted',
+    ): void {
+        const id = this.config?.chatbot_id || this.chatbotId;
+        if (!id) {
+            return;
+        }
+        this.api.trackEvent(id, eventType, window.location.pathname || '/', this.analyticsKey);
+    }
+
+    private clearProactiveTriggers(): void {
+        if (this.proactiveTimer !== null) {
+            window.clearTimeout(this.proactiveTimer);
+            this.proactiveTimer = null;
+        }
+        if (this.scrollListener) {
+            window.removeEventListener('scroll', this.scrollListener);
+            this.scrollListener = null;
+        }
     }
 
     private createLauncher(): HTMLButtonElement {
@@ -230,6 +353,11 @@ export class VisionTechWidget {
 
     private async open(): Promise<void> {
         this.isOpen = true;
+        this.dismissTeaser(false);
+        if (!this.trackedOpen) {
+            this.trackedOpen = true;
+            this.track('widget_opened');
+        }
         this.panelEl.hidden = false;
         this.launcherEl.setAttribute('aria-expanded', 'true');
         this.inputEl.focus();
@@ -389,6 +517,7 @@ export class VisionTechWidget {
                 );
 
                 form.reset();
+                this.track('lead_submitted');
                 this.closeLeadForm();
                 const contactNote = res.contact_url ? `\n\nYou can also reach us anytime at ${res.contact_url}` : '';
                 this.messages.push({
@@ -409,6 +538,7 @@ export class VisionTechWidget {
     }
 
     private openLeadForm(): void {
+        this.track('lead_form_opened');
         this.hideError();
         this.messagesEl.hidden = true;
         this.leadBarEl.hidden = true;
@@ -460,6 +590,10 @@ export class VisionTechWidget {
         this.lastFailedText = null;
 
         const tempId = Date.now();
+        if (!this.trackedFirstMessage) {
+            this.trackedFirstMessage = true;
+            this.track('first_message');
+        }
         this.messages.push({ id: tempId, role: 'visitor', content: text });
         this.isLoading = true;
         this.sendBtn.disabled = true;
@@ -468,16 +602,51 @@ export class VisionTechWidget {
         try {
             const session = await this.ensureSession();
             const clientMessageId = `msg-${tempId}-${Math.random().toString(36).slice(2, 8)}`;
-            const res = await this.api.sendMessage(session.conversation_id, text, clientMessageId, session.visitor_token);
+            const streamId = -(tempId + 1);
+            let streamText = '';
+            let streamBubble: HTMLElement | null = null;
 
-            this.messages = this.messages.filter((m) => m.id !== tempId);
+            const applyStreamChunk = (delta: string): void => {
+                streamText += delta;
+                if (!streamBubble) {
+                    this.isLoading = false;
+                    this.messages.push({ id: streamId, role: 'assistant', content: streamText });
+                    this.renderMessages();
+                    streamBubble = this.messagesEl.querySelector('[data-streaming-bubble="true"]');
+                } else {
+                    streamBubble.textContent = '';
+                    this.renderFormattedText(streamBubble, streamText);
+                    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+                }
+            };
+
+            let res: { visitor_message: ChatMessage; assistant_message: ChatMessage };
+            try {
+                res = await this.api.sendMessageStream(
+                    session.conversation_id,
+                    text,
+                    clientMessageId,
+                    session.visitor_token,
+                    {
+                        onDelta: applyStreamChunk,
+                    },
+                );
+            } catch (streamErr) {
+                const streamStatus = (streamErr as { status?: number }).status;
+                if (streamStatus === 401 || streamStatus === 404 || streamStatus === 422 || streamStatus === 503) {
+                    throw streamErr;
+                }
+                res = await this.api.sendMessage(session.conversation_id, text, clientMessageId, session.visitor_token);
+            }
+
+            this.messages = this.messages.filter((m) => m.id !== tempId && m.id !== streamId);
             this.messages.push(res.visitor_message, res.assistant_message);
         } catch (err) {
             const status = (err as { status?: number }).status;
             if (status === 401) {
                 this.clearSession();
             }
-            this.messages = this.messages.filter((m) => m.id !== tempId);
+            this.messages = this.messages.filter((m) => m.id !== tempId && m.id >= 0);
             this.lastFailedText = text;
             this.showError('Unable to send message. Please try again.');
         } finally {
@@ -509,6 +678,7 @@ export class VisionTechWidget {
                 btn.className = 'vt-prompt-btn';
                 btn.textContent = prompt;
                 btn.addEventListener('click', () => {
+                    this.track('prompt_clicked');
                     void this.handleSend(prompt);
                 });
                 wrap.appendChild(btn);
@@ -516,8 +686,10 @@ export class VisionTechWidget {
             this.messagesEl.appendChild(wrap);
         }
 
+        const lastMsg = this.messages[this.messages.length - 1];
         for (const msg of this.messages) {
-            this.appendBubble(msg, msg.role === 'assistant' && msg.id > 0);
+            const isLatestAssistant = !this.isLoading && msg === lastMsg && msg.role === 'assistant' && msg.id > 0;
+            this.appendBubble(msg, msg.role === 'assistant' && msg.id > 0, isLatestAssistant);
         }
 
         if (this.isLoading) {
@@ -531,12 +703,15 @@ export class VisionTechWidget {
         this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
     }
 
-    private appendBubble(msg: ChatMessage, allowFeedback: boolean): void {
+    private appendBubble(msg: ChatMessage, allowFeedback: boolean, isLatestAssistant = false): void {
         const row = document.createElement('div');
         row.className = `vt-msg-row vt-msg-row--${msg.role}`;
 
         const bubble = document.createElement('div');
         bubble.className = 'vt-bubble';
+        if (msg.id < 0) {
+            bubble.setAttribute('data-streaming-bubble', 'true');
+        }
         this.renderFormattedText(bubble, msg.content);
 
         if (msg.role === 'assistant') {
@@ -549,6 +724,49 @@ export class VisionTechWidget {
             wrap.appendChild(badge);
             wrap.appendChild(bubble);
             row.appendChild(wrap);
+
+            if (msg.actions && msg.actions.length > 0) {
+                const actionsWrap = document.createElement('div');
+                actionsWrap.className = 'vt-msg-actions';
+                for (const action of msg.actions) {
+                    if (action.type === 'lead_form') {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'vt-action-btn';
+                        btn.textContent = action.label;
+                        btn.addEventListener('click', () => this.openLeadForm());
+                        actionsWrap.appendChild(btn);
+                    } else if (action.type === 'link' && action.url && /^https?:\/\//i.test(action.url)) {
+                        const link = document.createElement('a');
+                        link.className = 'vt-action-btn vt-action-btn--secondary';
+                        link.href = action.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = action.label;
+                        actionsWrap.appendChild(link);
+                    }
+                }
+                if (actionsWrap.childElementCount > 0) {
+                    row.appendChild(actionsWrap);
+                }
+            }
+
+            if (isLatestAssistant && msg.quick_replies && msg.quick_replies.length > 0) {
+                const repliesWrap = document.createElement('div');
+                repliesWrap.className = 'vt-quick-replies';
+                for (const reply of msg.quick_replies) {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'vt-quick-chip';
+                    chip.textContent = reply;
+                    chip.addEventListener('click', () => {
+                        this.track('prompt_clicked');
+                        void this.handleSend(reply);
+                    });
+                    repliesWrap.appendChild(chip);
+                }
+                row.appendChild(repliesWrap);
+            }
         } else {
             row.appendChild(bubble);
         }

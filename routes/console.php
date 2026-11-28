@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('queue:prune-failed --hours=168')->daily();
 Schedule::command('crawler:recrawl-due')->dailyAt('02:00');
 Schedule::command('visitors:prune-expired')->dailyAt('03:00');
+Schedule::command('activity-logs:prune --days=90')->dailyAt('04:00');

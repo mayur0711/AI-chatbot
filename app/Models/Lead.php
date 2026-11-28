@@ -30,6 +30,9 @@ class Lead extends Model
         'consent_version',
         'consented_at',
         'status',
+        'qualification_score',
+        'qualification_tier',
+        'qualification_reasons',
         'source',
     ];
 
@@ -38,7 +41,29 @@ class Lead extends Model
         return [
             'consent_accepted' => 'boolean',
             'consented_at' => 'datetime',
+            'qualification_score' => 'integer',
+            'qualification_reasons' => 'array',
         ];
+    }
+
+    public function scopeForChatbot($query, $chatbotId)
+    {
+        return $query->where('chatbot_id', $chatbotId);
+    }
+
+    public function scopeByStatus($query, $status)
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopeRecent($query, $days = 30)
+    {
+        return $query->where('created_at', '>=', now()->subDays($days));
+    }
+
+    public function scopeWithConversation($query)
+    {
+        return $query->with('conversation');
     }
 
     public function chatbot(): BelongsTo

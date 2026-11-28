@@ -88,6 +88,33 @@ class LocalApprovedKnowledgeProvider implements AiProviderInterface
         );
     }
 
+    public function streamResponse(
+        string $systemPrompt,
+        array $messages,
+        ?string $vectorStoreId = null,
+        array $options = [],
+        ?callable $onDelta = null,
+    ): AiResponseResult {
+        $result = $this->generateResponse($systemPrompt, $messages, $vectorStoreId, $options);
+
+        if ($onDelta !== null && $result->text !== '') {
+            $tokens = preg_split('/(\s+)/u', $result->text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$result->text];
+            $chunk = '';
+            foreach ($tokens as $token) {
+                $chunk .= $token;
+                if (mb_strlen($chunk) >= 18) {
+                    $onDelta($chunk);
+                    $chunk = '';
+                }
+            }
+            if ($chunk !== '') {
+                $onDelta($chunk);
+            }
+        }
+
+        return $result;
+    }
+
     /**
      * @return list<string>
      */

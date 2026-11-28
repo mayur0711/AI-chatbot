@@ -28,10 +28,12 @@ class AdminAuthAndDashboardTest extends TestCase
             'role' => AdminRole::Admin,
         ]);
 
-        $this->post('/admin/login', [
-            'email' => 'ops@thevisiontech.com',
-            'password' => 'StrongPass123!',
-        ])->assertRedirect('/admin');
+        $this->withSession(['admin_login_challenge_answer' => 11])
+            ->post('/admin/login', [
+                'email' => 'ops@thevisiontech.com',
+                'password' => 'StrongPass123!',
+                'verification_answer' => 11,
+            ])->assertRedirect('/admin');
 
         $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertDatabaseHas('admin_activity_logs', [
@@ -54,10 +56,12 @@ class AdminAuthAndDashboardTest extends TestCase
             'password' => Hash::make('StrongPass123!'),
         ]);
 
-        $this->post('/admin/login', [
-            'email' => 'disabled@thevisiontech.com',
-            'password' => 'StrongPass123!',
-        ])->assertSessionHasErrors('email');
+        $this->withSession(['admin_login_challenge_answer' => 10])
+            ->post('/admin/login', [
+                'email' => 'disabled@thevisiontech.com',
+                'password' => 'StrongPass123!',
+                'verification_answer' => 10,
+            ])->assertSessionHasErrors('email');
 
         $this->assertGuest('admin');
     }
@@ -70,16 +74,20 @@ class AdminAuthAndDashboardTest extends TestCase
         ]);
 
         for ($i = 0; $i < 5; $i++) {
-            $this->post('/admin/login', [
-                'email' => 'locked@thevisiontech.com',
-                'password' => 'WrongPassword!',
-            ])->assertSessionHasErrors('email');
+            $this->withSession(['admin_login_challenge_answer' => 7])
+                ->post('/admin/login', [
+                    'email' => 'locked@thevisiontech.com',
+                    'password' => 'WrongPassword!',
+                    'verification_answer' => 7,
+                ])->assertSessionHasErrors('email');
         }
 
-        $response = $this->post('/admin/login', [
-            'email' => 'locked@thevisiontech.com',
-            'password' => 'StrongPass123!',
-        ]);
+        $response = $this->withSession(['admin_login_challenge_answer' => 7])
+            ->post('/admin/login', [
+                'email' => 'locked@thevisiontech.com',
+                'password' => 'StrongPass123!',
+                'verification_answer' => 7,
+            ]);
 
         $response->assertSessionHasErrors('email');
         $this->assertGuest('admin');

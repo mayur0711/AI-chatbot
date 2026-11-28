@@ -55,6 +55,10 @@ class WidgetAndSettingsTest extends TestCase
                 'primary_color' => '#16232A',
                 'secondary_color' => '#FF5B04',
                 'position' => 'bottom-left',
+                'proactive_enabled' => true,
+                'proactive_message' => 'Need a Shopify store? Chat with us!',
+                'proactive_delay_seconds' => 5,
+                'proactive_scroll_percent' => 35,
                 'suggested_prompts_text' => "What services do you offer?\nHow can I start a project?",
                 'allowed_domains_text' => "thevisiontech.com\nwww.thevisiontech.com",
                 'official_contact_url' => 'https://thevisiontech.com/contact-us',
@@ -68,6 +72,64 @@ class WidgetAndSettingsTest extends TestCase
             ->assertJsonPath('data.subtitle', 'Shopify & Growth Support')
             ->assertJsonPath('data.welcome_message', 'Updated welcome message!')
             ->assertJsonPath('data.position', 'bottom-left')
+            ->assertJsonPath('data.proactive_greeting.enabled', true)
+            ->assertJsonPath('data.proactive_greeting.message', 'Need a Shopify store? Chat with us!')
+            ->assertJsonPath('data.proactive_greeting.delay_seconds', 5)
+            ->assertJsonPath('data.proactive_greeting.scroll_percent', 35)
             ->assertJsonCount(2, 'data.suggested_prompts');
+    }
+
+    public function test_per_page_widget_rules_override_config_when_path_matches(): void
+    {
+        $admin = Admin::factory()->create();
+        $chatbot = Chatbot::factory()->defaultBot()->create();
+        ChatbotSetting::create([
+            'chatbot_id' => $chatbot->id,
+            'welcome_message' => 'Default welcome',
+            'proactive_enabled' => true,
+            'proactive_message' => 'Default teaser',
+            'primary_color' => '#16232A',
+            'secondary_color' => '#FF5B04',
+            'position' => 'bottom-right',
+            'suggested_prompts' => ['Default prompt'],
+            'max_context_messages' => 12,
+            'max_output_tokens' => 800,
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->patch(route('admin.settings.update'), [
+                'welcome_message' => 'Default welcome',
+                'primary_color' => '#16232A',
+                'secondary_color' => '#FF5B04',
+                'position' => 'bottom-right',
+                'proactive_enabled' => true,
+                'proactive_message' => 'Default teaser',
+                'max_context_messages' => 12,
+                'max_output_tokens' => 800,
+                'page_rules_present' => '1',
+                'page_rules' => [
+                    [
+                        'path_pattern' => '/shopify*',
+                        'welcome_message' => 'Welcome to our Shopify Services!',
+                        'proactive_message' => 'Need help launching your Shopify store?',
+                        'suggested_prompts_text' => "Shopify Plus pricing\nStore migration timeline",
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('admin.settings'));
+
+        $this->getJson("/api/v1/widget/config?chatbot_id={$chatbot->public_id}&page_path=/shopify-development")
+            ->assertOk()
+            ->assertJsonPath('data.matched_page_rule', '/shopify*')
+            ->assertJsonPath('data.welcome_message', 'Welcome to our Shopify Services!')
+            ->assertJsonPath('data.proactive_greeting.message', 'Need help launching your Shopify store?')
+            ->assertJsonPath('data.suggested_prompts.0', 'Shopify Plus pricing')
+            ->assertJsonCount(2, 'data.suggested_prompts');
+
+        $this->getJson("/api/v1/widget/config?chatbot_id={$chatbot->public_id}&page_path=/about-us")
+            ->assertOk()
+            ->assertJsonPath('data.matched_page_rule', null)
+            ->assertJsonPath('data.welcome_message', 'Default welcome')
+            ->assertJsonPath('data.proactive_greeting.message', 'Default teaser');
     }
 }

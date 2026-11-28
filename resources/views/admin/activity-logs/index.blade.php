@@ -45,7 +45,7 @@
                             </td>
                             <td class="px-5 py-3 text-xs text-mirage/75">
                                 @if (! empty($log->metadata))
-                                    {{ collect($log->metadata)->map(fn ($v, $k) => "{$k}: ".(is_bool($v) ? ($v ? 'true' : 'false') : $v))->implode(' · ') }}
+                                    {{ collect($log->metadata)->map(fn ($v, $k) => "{$k}: ".(is_array($v) ? json_encode($v) : (is_bool($v) ? ($v ? 'true' : 'false') : $v)))->implode(' · ') }}
                                 @else
                                     —
                                 @endif

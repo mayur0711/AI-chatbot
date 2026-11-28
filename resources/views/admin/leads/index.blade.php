@@ -40,6 +40,15 @@
             </select>
         </div>
         <div>
+            <label for="tier" class="block text-xs font-semibold uppercase tracking-wider text-mirage/65 mb-1">Tier</label>
+            <select id="tier" name="tier" class="block rounded-lg border border-wild-border bg-white px-3 py-1.5 text-sm text-mirage focus:border-blaze focus:outline-none">
+                <option value="">All tiers</option>
+                @foreach ($tiers ?? ['hot' => 'Hot', 'warm' => 'Warm', 'general' => 'General'] as $key => $label)
+                    <option value="{{ $key }}" @selected(($filters['tier'] ?? '') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
             <label for="service" class="block text-xs font-semibold uppercase tracking-wider text-mirage/65 mb-1">Service</label>
             <input id="service" name="service" type="text" value="{{ $filters['service'] ?? '' }}" placeholder="e.g. Shopify" class="block rounded-lg border border-wild-border px-3 py-1.5 text-sm text-mirage focus:border-blaze focus:outline-none">
         </div>
@@ -55,6 +64,7 @@
                     <tr>
                         <th class="px-5 py-3">Visitor</th>
                         <th class="px-5 py-3">Service Interest</th>
+                        <th class="px-5 py-3">Score</th>
                         <th class="px-5 py-3">Status</th>
                         <th class="px-5 py-3">Submitted (UTC)</th>
                         <th class="px-5 py-3 text-right">Action</th>
@@ -62,12 +72,25 @@
                 </thead>
                 <tbody class="divide-y divide-wild-sand bg-white">
                     @forelse ($leads as $lead)
+                        @php
+                            $tier = $lead->qualification_tier ?? 'general';
+                            $tierClasses = match ($tier) {
+                                'hot' => 'border-red-300 bg-red-50 text-red-800',
+                                'warm' => 'border-amber-300 bg-amber-50 text-amber-800',
+                                default => 'border-wild-border bg-wild-sand text-mirage/80',
+                            };
+                        @endphp
                         <tr class="hover:bg-wild-sand/40">
                             <td class="px-5 py-3.5">
                                 <div class="font-medium text-mirage">{{ $lead->name }}</div>
                                 <div class="text-xs text-mirage/65">{{ $lead->email }} @if ($lead->business_name) · {{ $lead->business_name }} @endif</div>
                             </td>
                             <td class="px-5 py-3.5 text-mirage/85">{{ $lead->interested_service }}</td>
+                            <td class="px-5 py-3.5 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $tierClasses }}">
+                                    {{ ucfirst($tier) }} · {{ $lead->qualification_score ?? 0 }}
+                                </span>
+                            </td>
                             <td class="px-5 py-3.5">
                                 <span class="inline-flex items-center rounded-full border border-wild-border bg-wild-sand px-2.5 py-0.5 text-xs font-medium text-mirage">
                                     {{ $statuses[$lead->status] ?? ucfirst($lead->status) }}
@@ -82,7 +105,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-10 text-center text-sm text-mirage/65">No project enquiries yet.</td>
+                            <td colspan="6" class="px-5 py-10 text-center text-sm text-mirage/65">No project enquiries yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

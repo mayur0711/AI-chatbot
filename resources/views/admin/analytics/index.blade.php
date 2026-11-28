@@ -80,6 +80,70 @@
         </div>
     </div>
 
+    {{-- Conversion Funnel & Top Pages --}}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white rounded-xl border border-wild-border p-5">
+            <h2 class="text-sm font-semibold text-mirage mb-3">Widget Conversion Funnel</h2>
+            @php
+                $funnel = $metrics['funnel'] ?? [];
+                $funnelStages = [
+                    ['label' => 'Widget Opened', 'count' => $funnel['widget_opened'] ?? 0],
+                    ['label' => 'Prompt / Chip Clicked', 'count' => $funnel['prompt_clicked'] ?? 0],
+                    ['label' => 'First Message Sent', 'count' => $funnel['first_message'] ?? 0],
+                    ['label' => 'Lead Form Opened', 'count' => $funnel['lead_form_opened'] ?? 0],
+                    ['label' => 'Lead Submitted', 'count' => $funnel['lead_submitted'] ?? 0],
+                ];
+                $maxFunnel = max(1, (int) ($funnel['widget_opened'] ?? 0), ...array_column($funnelStages, 'count'));
+            @endphp
+            <div class="space-y-2.5">
+                @foreach ($funnelStages as $stage)
+                    @php
+                        $pct = round(($stage['count'] / $maxFunnel) * 100);
+                    @endphp
+                    <div>
+                        <div class="flex items-center justify-between text-xs text-mirage/80 mb-1">
+                            <span>{{ $stage['label'] }}</span>
+                            <span class="font-semibold tabular-nums text-mirage">{{ $stage['count'] }}</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-wild-sand overflow-hidden">
+                            <div class="h-full rounded-full bg-blaze" style="width: {{ $pct }}%"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-wild-border p-5">
+            <h2 class="text-sm font-semibold text-mirage mb-3">Top Pages by Widget Activity</h2>
+            @if (empty($metrics['top_funnel_pages']))
+                <p class="text-xs text-mirage/60">No page-level widget events recorded yet.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-xs">
+                        <thead>
+                            <tr class="border-b border-wild-border text-left text-mirage/60 uppercase tracking-wider">
+                                <th class="pb-2 font-semibold">Page Path</th>
+                                <th class="pb-2 font-semibold text-right">Opened</th>
+                                <th class="pb-2 font-semibold text-right">Messaged</th>
+                                <th class="pb-2 font-semibold text-right">Leads</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-wild-sand">
+                            @foreach ($metrics['top_funnel_pages'] as $pageRow)
+                                <tr>
+                                    <td class="py-2 font-mono text-mirage truncate max-w-[200px]">{{ $pageRow['page_path'] }}</td>
+                                    <td class="py-2 text-right tabular-nums text-mirage">{{ $pageRow['opened'] }}</td>
+                                    <td class="py-2 text-right tabular-nums text-mirage">{{ $pageRow['messaged'] }}</td>
+                                    <td class="py-2 text-right tabular-nums font-semibold text-blaze-dark">{{ $pageRow['leads'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
+
     {{-- Feedback & Token Usage Row --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div class="bg-white rounded-xl border border-wild-border p-5">

@@ -81,6 +81,46 @@
                         </div>
                     </div>
 
+                    <div class="rounded-xl border {{ $errors->has('verification_answer') ? 'border-red-300 bg-red-50/40' : 'border-wild-border bg-wild-sand/70' }} p-4">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <label for="verification_answer" class="inline-flex items-center gap-1.5 text-sm font-medium text-mirage">
+                                <svg class="h-4 w-4 text-blaze shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                                </svg>
+                                <span>Security Verification</span>
+                            </label>
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-mirage/55">Human check</span>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
+                            <div
+                                id="verification-challenge"
+                                class="flex items-center justify-center rounded-lg border border-wild-border bg-white px-4 py-2.5 text-sm font-semibold text-mirage tabular-nums select-none shrink-0"
+                            >
+                                {{ $challengePrompt ?? session('admin_login_challenge_prompt') }} = ?
+                            </div>
+                            <input
+                                id="verification_answer"
+                                name="verification_answer"
+                                type="text"
+                                inputmode="numeric"
+                                pattern="[0-9]*"
+                                required
+                                autocomplete="off"
+                                aria-describedby="verification-challenge{{ $errors->has('verification_answer') ? ' verification-error' : '' }}"
+                                @error('verification_answer') aria-invalid="true" @enderror
+                                class="block w-full rounded-lg border {{ $errors->has('verification_answer') ? 'border-red-400' : 'border-wild-border' }} bg-white px-3.5 py-2.5 text-sm font-medium text-mirage tabular-nums placeholder:font-normal placeholder:text-mirage/45 focus:border-blaze focus:outline-none focus:ring-2 focus:ring-blaze/25"
+                                placeholder="Enter total"
+                            >
+                        </div>
+
+                        @error('verification_answer')
+                            <p id="verification-error" class="mt-2 text-xs font-medium text-red-700" role="alert">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
+
                     <div class="flex items-center justify-between">
                         <label class="inline-flex items-center gap-2 text-sm text-mirage/80 cursor-pointer select-none">
                             <input

@@ -25,6 +25,7 @@ class AuthController extends Controller
 
         return view('admin.auth.login', [
             'mailConfigured' => config('mail.default') !== 'log',
+            'challengePrompt' => $this->generateChallenge($request),
         ]);
     }
 
@@ -44,7 +45,22 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'verification_answer' => ['required', 'integer'],
         ]);
+
+        $expectedAnswer = $request->session()->pull('admin_login_challenge_answer');
+        $request->session()->forget('admin_login_challenge_prompt');
+
+        if ($expectedAnswer === null || (int) $credentials['verification_answer'] !== (int) $expectedAnswer) {
+            $this->generateChallenge($request);
+            $logger->log(null, 'admin.login_verification_failed', Admin::class, null, [
+                'email' => Str::lower($credentials['email']),
+            ], $request);
+
+            throw ValidationException::withMessages([
+                'verification_answer' => 'Verification answer is incorrect. Please solve the new challenge.',
+            ]);
+        }
 
         $ipKey = 'admin_login_ip:'.(string) $request->ip();
         if (RateLimiter::tooManyAttempts($ipKey, 15)) {
@@ -147,5 +163,17 @@ class AuthController extends Controller
     private function throttleKey(string $email, string $ip): string
     {
         return Str::transliterate(Str::lower(trim($email)).'|'.$ip);
+    }
+
+    private function generateChallenge(Request $request): string
+    {
+        $a = random_int(2, 15);
+        $b = random_int(2, 15);
+        $prompt = "{$a} + {$b}";
+
+        $request->session()->put('admin_login_challenge_answer', $a + $b);
+        $request->session()->put('admin_login_challenge_prompt', $prompt);
+
+        return $prompt;
     }
 }

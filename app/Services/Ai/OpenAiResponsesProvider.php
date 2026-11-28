@@ -122,33 +122,8 @@ class OpenAiResponsesProvider implements AiProviderInterface
         array $options = [],
     ): AiResponseResult {
         $model = (string) ($options['model'] ?? config('services.openai.model', 'gpt-4o-mini'));
-        $maxOutputTokens = (int) ($options['max_output_tokens'] ?? config('services.openai.max_output_tokens', 800));
-        $maxNumResults = (int) ($options['max_num_results'] ?? config('services.openai.file_search_max_results', 10));
         $timeout = (int) config('services.openai.timeout', 30);
-
-        $input = [];
-        foreach ($messages as $msg) {
-            $role = $msg['role'] === 'assistant' ? 'assistant' : 'user';
-            $input[] = [
-                'role' => $role,
-                'content' => $msg['content'],
-            ];
-        }
-
-        $payload = [
-            'model' => $model,
-            'instructions' => $systemPrompt,
-            'input' => $input,
-            'max_output_tokens' => $maxOutputTokens,
-        ];
-
-        if ($vectorStoreId !== null && $vectorStoreId !== '') {
-            $payload['tools'] = [[
-                'type' => 'file_search',
-                'vector_store_ids' => [$vectorStoreId],
-                'max_num_results' => $maxNumResults,
-            ]];
-        }
+        $payload = $this->buildResponsesPayload($systemPrompt, $messages, $vectorStoreId, $options);
 
         $response = $this->client($timeout)
             ->retry(2, 400, fn ($exception) => $exception->getCode() >= 500 || $exception->getCode() === 429, throw: false)
@@ -171,6 +146,128 @@ class OpenAiResponsesProvider implements AiProviderInterface
             sourceLabels: [],
             responseId: $data['id'] ?? null,
         );
+    }
+
+    public function streamResponse(
+        string $systemPrompt,
+        array $messages,
+        ?string $vectorStoreId = null,
+        array $options = [],
+        ?callable $onDelta = null,
+    ): AiResponseResult {
+        $model = (string) ($options['model'] ?? config('services.openai.model', 'gpt-4o-mini'));
+        $timeout = (int) config('services.openai.timeout', 30);
+        $payload = $this->buildResponsesPayload($systemPrompt, $messages, $vectorStoreId, $options);
+        $payload['stream'] = true;
+
+        $response = $this->client($timeout)
+            ->withOptions(['stream' => true])
+            ->post('/responses', $payload);
+
+        if ($response->failed()) {
+            throw new RuntimeException('AI provider stream request failed (HTTP '.$response->status().').');
+        }
+
+        $body = $response->toPsrResponse()->getBody();
+        $buffer = '';
+        $fullText = '';
+        $completedData = [];
+
+        while (! $body->eof()) {
+            $chunk = $body->read(4096);
+            if ($chunk === '') {
+                continue;
+            }
+            $buffer .= str_replace("\r\n", "\n", $chunk);
+
+            while (($pos = strpos($buffer, "\n\n")) !== false) {
+                $rawEvent = substr($buffer, 0, $pos);
+                $buffer = substr($buffer, $pos + 2);
+
+                $eventType = '';
+                $dataLines = [];
+                foreach (explode("\n", $rawEvent) as $line) {
+                    if (str_starts_with($line, 'event:')) {
+                        $eventType = trim(substr($line, 6));
+                    } elseif (str_starts_with($line, 'data:')) {
+                        $dataLines[] = trim(substr($line, 5));
+                    }
+                }
+
+                $dataStr = implode("\n", $dataLines);
+                if ($dataStr === '' || $dataStr === '[DONE]') {
+                    continue;
+                }
+
+                $decoded = json_decode($dataStr, true);
+                if (! is_array($decoded)) {
+                    continue;
+                }
+
+                $type = $eventType !== '' ? $eventType : (string) ($decoded['type'] ?? '');
+                if ($type === 'response.output_text.delta' && isset($decoded['delta']) && is_string($decoded['delta'])) {
+                    $fullText .= $decoded['delta'];
+                    if ($onDelta !== null) {
+                        $onDelta($decoded['delta']);
+                    }
+                } elseif ($type === 'response.completed' && isset($decoded['response']) && is_array($decoded['response'])) {
+                    $completedData = $decoded['response'];
+                }
+            }
+        }
+
+        $finalText = trim($fullText) !== '' ? trim($fullText) : $this->extractOutputText($completedData);
+
+        return new AiResponseResult(
+            text: $finalText,
+            model: (string) ($completedData['model'] ?? $model),
+            inputTokens: (int) ($completedData['usage']['input_tokens'] ?? 0),
+            outputTokens: (int) ($completedData['usage']['output_tokens'] ?? 0),
+            fileSearchCalls: $this->countFileSearchCalls($completedData),
+            sourceLabels: [],
+            responseId: $completedData['id'] ?? null,
+        );
+    }
+
+    /**
+     * @param  list<array{role: string, content: string}>  $messages
+     * @param  array{model?: string, max_output_tokens?: int, max_num_results?: int}  $options
+     * @return array<string, mixed>
+     */
+    private function buildResponsesPayload(
+        string $systemPrompt,
+        array $messages,
+        ?string $vectorStoreId,
+        array $options,
+    ): array {
+        $model = (string) ($options['model'] ?? config('services.openai.model', 'gpt-4o-mini'));
+        $maxOutputTokens = (int) ($options['max_output_tokens'] ?? config('services.openai.max_output_tokens', 800));
+        $maxNumResults = (int) ($options['max_num_results'] ?? config('services.openai.file_search_max_results', 10));
+
+        $input = [];
+        foreach ($messages as $msg) {
+            $input[] = [
+                'role' => $msg['role'] === 'assistant' ? 'assistant' : 'user',
+                'content' => $msg['content'],
+            ];
+        }
+
+        $payload = [
+            'model' => $model,
+            'instructions' => $systemPrompt,
+            'input' => $input,
+            'max_output_tokens' => $maxOutputTokens,
+        ];
+
+        if ($vectorStoreId !== null && $vectorStoreId !== '') {
+            $payload['tools'] = [[
+                'type' => 'file_search',
+                'vector_store_ids' => [$vectorStoreId],
+                'max_num_results' => $maxNumResults,
+            ]];
+        }
+
+        return $payload;
     }
 
     private function extractOutputText(array $data): string

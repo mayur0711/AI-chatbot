@@ -45,6 +45,26 @@ class Conversation extends Model
         });
     }
 
+    public function scopeForChatbot($query, $chatbotId)
+    {
+        return $query->where('chatbot_id', $chatbotId);
+    }
+
+    public function scopeWithRelations($query)
+    {
+        return $query->with(['visitor', 'website', 'chatbot']);
+    }
+
+    public function scopeRecent($query, $days = 30)
+    {
+        return $query->where('started_at', '>=', now()->subDays($days));
+    }
+
+    public function scopeOpen($query)
+    {
+        return $query->where('status', 'open');
+    }
+
     public function chatbot(): BelongsTo
     {
         return $this->belongsTo(Chatbot::class);

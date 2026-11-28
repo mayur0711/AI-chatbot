@@ -17,6 +17,7 @@ use App\Services\LeadService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ChatController extends Controller
 {
@@ -116,8 +117,57 @@ class ChatController extends Controller
                 'role' => 'assistant',
                 'content' => $result['assistant_message']->content,
                 'status' => $result['assistant_message']->status,
+                'actions' => $result['assistant_message']->metadata['actions'] ?? [],
+                'quick_replies' => $result['assistant_message']->metadata['quick_replies'] ?? [],
                 'created_at' => $result['assistant_message']->created_at?->toIso8601String(),
             ],
+        ]);
+    }
+
+    public function streamMessage(Request $request, ChatOrchestratorService $orchestrator): StreamedResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'conversation_id' => ['required', 'string', 'max:64'],
+            'message' => ['required', 'string', 'min:1', 'max:2000'],
+            'client_message_id' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        /** @var Visitor $visitor */
+        $visitor = $request->attributes->get('visitor');
+        $conversation = $this->resolveOwnedConversation($validated['conversation_id'], $visitor);
+
+        if (! $conversation) {
+            return ApiResponse::error('conversation_not_found', 'Conversation not found for this session.', 404);
+        }
+
+        if ($conversation->status !== 'open') {
+            return ApiResponse::error('conversation_closed', 'This conversation has ended. Please start a new conversation.', 422);
+        }
+
+        $chatbot = Chatbot::query()->where('id', $conversation->chatbot_id)->where('is_active', true)->with('setting')->first();
+        if (! $chatbot) {
+            return ApiResponse::error('chatbot_inactive', 'Chatbot is currently unavailable.', 503);
+        }
+
+        return response()->stream(function () use ($orchestrator, $chatbot, $conversation, $validated): void {
+            $orchestrator->handleVisitorMessageStream(
+                $chatbot,
+                $conversation,
+                $validated['message'],
+                function (string $event, array $payload): void {
+                    echo "event: {$event}\n";
+                    echo 'data: '.json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n\n";
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                },
+                $validated['client_message_id'] ?? null,
+            );
+        }, 200, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 
@@ -145,6 +195,8 @@ class ChatController extends Controller
                 'role' => $m->role,
                 'content' => $m->content,
                 'status' => $m->status,
+                'actions' => $m->metadata['actions'] ?? [],
+                'quick_replies' => $m->metadata['quick_replies'] ?? [],
                 'created_at' => $m->created_at?->toIso8601String(),
             ]);
 

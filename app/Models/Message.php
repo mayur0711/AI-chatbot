@@ -17,6 +17,7 @@ class Message extends Model
         'status',
         'response_time_ms',
         'source_labels',
+        'metadata',
         'created_at',
     ];
 
@@ -24,6 +25,7 @@ class Message extends Model
     {
         return [
             'source_labels' => 'array',
+            'metadata' => 'array',
             'response_time_ms' => 'integer',
             'created_at' => 'datetime',
         ];

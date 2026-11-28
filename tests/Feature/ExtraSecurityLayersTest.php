@@ -92,5 +92,17 @@ class ExtraSecurityLayersTest extends TestCase
         $this->get('/admin/login')->assertNotFound();
         $this->get('/admin/login?access=wrong')->assertNotFound();
         $this->get('/admin/login?access=vt-secret-gate-99')->assertOk();
+
+        // Wrong verification challenge answer is rejected and logged
+        $this->withSession(['admin_login_challenge_answer' => 12, 'admin_access_verified' => true])
+            ->post('/admin/login', [
+                'email' => 'admin@thevisiontech.com',
+                'password' => 'StrongPass123!',
+                'verification_answer' => 99,
+            ])->assertSessionHasErrors('verification_answer');
+
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'action' => 'admin.login_verification_failed',
+        ]);
     }
 }

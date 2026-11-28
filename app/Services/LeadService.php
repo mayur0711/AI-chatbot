@@ -12,10 +12,13 @@ class LeadService
 {
     public function __construct(
         private readonly AdminActivityLogger $logger,
+        private readonly LeadScoringService $scoring,
     ) {}
 
     public function createLead(Chatbot $chatbot, array $data, ?Conversation $conversation = null): Lead
     {
+        $scored = $this->scoring->score($data);
+
         return Lead::create([
             'chatbot_id' => $chatbot->id,
             'conversation_id' => $conversation?->id,
@@ -33,6 +36,9 @@ class LeadService
             'consent_version' => $data['consent_version'] ?? 'v1',
             'consented_at' => now('UTC'),
             'status' => 'new',
+            'qualification_score' => $scored['score'],
+            'qualification_tier' => $scored['tier'],
+            'qualification_reasons' => $scored['reasons'],
             'source' => $data['source'] ?? 'widget',
         ]);
     }

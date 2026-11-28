@@ -27,4 +27,17 @@ interface AiProviderInterface
         ?string $vectorStoreId = null,
         array $options = [],
     ): AiResponseResult;
+
+    /**
+     * @param  list<array{role: string, content: string}>  $messages
+     * @param  array{model?: string, max_output_tokens?: int, max_num_results?: int}  $options
+     * @param  callable(string): void|null  $onDelta
+     */
+    public function streamResponse(
+        string $systemPrompt,
+        array $messages,
+        ?string $vectorStoreId = null,
+        array $options = [],
+        ?callable $onDelta = null,
+    ): AiResponseResult;
 }

@@ -63,6 +63,32 @@
 
         <div class="space-y-4">
             <div class="bg-white rounded-xl border border-wild-border p-5 space-y-3">
+                @php
+                    $tier = $lead->qualification_tier ?? 'general';
+                    $tierClasses = match ($tier) {
+                        'hot' => 'border-red-300 bg-red-50 text-red-800',
+                        'warm' => 'border-amber-300 bg-amber-50 text-amber-800',
+                        default => 'border-wild-border bg-wild-sand text-mirage/80',
+                    };
+                @endphp
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-mirage">Qualification Score</h2>
+                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $tierClasses }}">
+                        {{ ucfirst($tier) }} · {{ $lead->qualification_score ?? 0 }}/100
+                    </span>
+                </div>
+                @if (! empty($lead->qualification_reasons))
+                    <ul class="space-y-1 text-xs text-mirage/75 list-disc list-inside">
+                        @foreach ($lead->qualification_reasons as $reason)
+                            <li>{{ $reason }}</li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="text-xs text-mirage/60">No qualification signals recorded.</p>
+                @endif
+            </div>
+
+            <div class="bg-white rounded-xl border border-wild-border p-5 space-y-3">
                 <h2 class="text-sm font-semibold text-mirage">Lead Status</h2>
                 <form method="POST" action="{{ route('admin.leads.status', $lead) }}" class="space-y-3">
                     @csrf

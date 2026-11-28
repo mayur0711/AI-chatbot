@@ -25,6 +25,12 @@ class LeadsController extends Controller
         'closed' => 'Closed',
     ];
 
+    public const TIERS = [
+        'hot' => 'Hot',
+        'warm' => 'Warm',
+        'general' => 'General',
+    ];
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Lead::class);
@@ -38,7 +44,8 @@ class LeadsController extends Controller
         return view('admin.leads.index', [
             'leads' => $leads,
             'statuses' => self::STATUSES,
-            'filters' => $request->only(['status', 'service', 'q']),
+            'tiers' => self::TIERS,
+            'filters' => $request->only(['status', 'tier', 'service', 'q']),
         ]);
     }
 
@@ -152,6 +159,10 @@ class LeadsController extends Controller
 
         if ($request->filled('status')) {
             $query->where('status', (string) $request->string('status'));
+        }
+
+        if ($request->filled('tier')) {
+            $query->where('qualification_tier', (string) $request->string('tier'));
         }
 
         if ($request->filled('service')) {
